@@ -358,7 +358,9 @@
           :code $ quote $ defn make-id! ()
             let
                 value $ shortid/generate
-              if (string? value) (assert-type value String) (raise "|shortid returned a non-string")
+              match (try-decode-map-as value String)
+                (:ok result) result
+                (:err _) (raise "|shortid returned a non-string")
           :examples $ []
           :schema $ quote $ Fn (-> String) (:features :js-ffi)
         'reload! $ %{} 'CodeEntry (:doc |)
@@ -378,7 +380,7 @@
                   raise |expected-quilling-event
               {}
           :examples $ []
-          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
+          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state) (:open :decode)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.main
           :require (|pixi.js :as PIXI)
@@ -469,6 +471,7 @@
           :schema $ quote $ Fn Input
             -> $ Option Op
             :generics Input
+            :open :decode
         'store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def store
             {} (:tab :drafts) (:x 0) (:keyboard-on? false) (:counted 0)
