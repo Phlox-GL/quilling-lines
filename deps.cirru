@@ -1,4 +1,4 @@
 
-{} (:calcit-version |0.46.0)
+{} (:calcit-version |0.52.0)
   :version |0.4.7
-  :dependencies $ {} (|Phlox-GL/phlox |0.13.1)
+  :dependencies $ {} (|Phlox-GL/phlox |0.13.3)
