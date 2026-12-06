@@ -349,7 +349,7 @@
             -> Unit
             :features :js-ffi
         'main! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn main! () (; js/console.log PIXI) (load-console-formatter!) (load-font! render-app!)
+          :code $ quote $ defn main! () (; js/console.log PIXI) (calcit.js/load-console-formatter!) (load-font! render-app!)
             add-watch! *store :change $ fn (store prev) (render-app!)
             println "|App Started"
           :examples $ []
