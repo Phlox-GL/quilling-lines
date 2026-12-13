@@ -56,32 +56,32 @@
         'comp-container $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn comp-container (store)
             let
-                states $ decode-map-as
-                    get store :states
-                    , .unwrap
-                  Map Tag Dynamic
+                states $ phlox-util/prop-map-or store :states $ {}
                 state $ if-let
-                  data $ .and-then (get states :data) nil->option
+                  data $ phlox-util/prop-map states :data
                   decode-map-as data app.schema/TabState
                   app.schema/TabState :tab :stone
               container ({}) (comp-tabs)
                 match (:tab state)
-                  :flower $ comp-flower $ decode-map-as (>> states :flower) (Map Tag Dynamic)
-                  :stone $ comp-stone $ decode-map-as (>> states :stone) (Map Tag Dynamic)
+                  :flower $ comp-flower $ >> states :flower
+                  :stone $ comp-stone $ >> states :stone
                   _ $ container $ {}
                 circle $ {}
                   :fill $ hslx 200 80 30
                   :radius 10
                   :position $ [] 60 -300
                   :on $ {} $ :pointertap
-                    fn (e d!) (js/document.body.requestFullscreen)
+                    fn (e d!)
+                      hint-fn $ Fn phlox.schema/PhloxPropValue phlox.schema/PhloxDispatch (-> Unit) (:features :io :js-ffi :state)
+                      js/document.body.requestFullscreen
+                      , &unit
           :examples $ []
-          :schema $ quote $ Fn (Map Tag V) (-> phlox.schema/PhloxElement) (:generics V) (:features :js-ffi :state)
+          :schema $ quote $ Fn (Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue) (-> phlox.schema/PhloxElement) (:features :io :js-ffi :state)
         'comp-flower $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn comp-flower (states)
             let
                 state $ if-let
-                  data $ .and-then (get states :data) nil->option
+                  data $ phlox-util/prop-map states :data
                   decode-map-as data app.schema/FlowerState
                   let
                       points $ [] ([] 200 40) ([] 160 100) ([] -9 80) ([] -180 -40) ([] -40 -80)
@@ -102,8 +102,14 @@
                           :fill $ hslx 0 0 70
                           :alpha 0.5
                           :on-change $ fn (pos d!)
-                            d! $ app.schema/Op :scene $ assoc state :points
-                              .assoc (:points state) idx $ decode-map-as pos $ List Number
+                            hint-fn $ Fn phlox.schema/PhloxPropValue phlox.schema/PhloxDispatch (-> Unit) (:features :io :js-ffi :state)
+                            match (phlox-util/val->numbers pos)
+                              (:some next-pos)
+                                d! :scene-flower $ {}
+                                  :origin $ :origin state
+                                  :points $ .assoc (:points state) idx next-pos
+                                  :show-control? $ :show-control? state
+                              (:none) &unit
                 comp-drag-point (>> states :origin)
                   {}
                     :position $ :origin state
@@ -111,17 +117,22 @@
                     :color $ hslx 0 0 80
                     :fill $ hslx 300 80 30
                     :on-change $ fn (pos d!)
-                      d! $ app.schema/Op :scene $ assoc state :origin
-                        decode-map-as pos $ List Number
+                      hint-fn $ Fn phlox.schema/PhloxPropValue phlox.schema/PhloxDispatch (-> Unit) (:features :io :js-ffi :state)
+                      match (phlox-util/val->numbers pos)
+                        (:some next-pos)
+                          d! :scene-flower $ {} (:origin next-pos)
+                            :points $ :points state
+                            :show-control? $ :show-control? state
+                        (:none) &unit
                     :radius 10
                     :alpha 0.5
           :examples $ []
-          :schema $ quote $ Fn (Map Tag V) (-> phlox.schema/PhloxElement) (:generics V) (:features :js-ffi)
+          :schema $ quote $ Fn (Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue) (-> phlox.schema/PhloxElement) (:features :io :js-ffi :state)
         'comp-stone $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn comp-stone (states)
             let
                 state $ if-let
-                  data $ .and-then (get states :data) nil->option
+                  data $ phlox-util/prop-map states :data
                   decode-map-as data app.schema/StoneState
                   init-controls 60 $ [] 0 0
                 angles $ :angles state
@@ -135,13 +146,26 @@
                     :color $ hslx 40 50 80
                     :fill $ hslx 0 0 70
                     :on-change $ fn (pos d!)
-                      d! $ app.schema/Op :scene $ assoc state :origin
-                        decode-map-as pos $ List Number
+                      hint-fn $ Fn phlox.schema/PhloxPropValue phlox.schema/PhloxDispatch (-> Unit) (:features :io :js-ffi :state)
+                      match (phlox-util/val->numbers pos)
+                        (:some next-pos)
+                          d! :scene-stone $ {} (:origin next-pos)
+                            :angles $ :angles state
+                            :size $ :size state
+                            :fingers $ :fingers state
+                        (:none) &unit
                 comp-button $ {} (:text |Reset)
                   :position $ [] 80 -300
                   :on $ {} $ :pointertap
                     fn (e d!)
-                      d! $ app.schema/Op :scene $ init-controls 60 (:origin state)
+                      hint-fn $ Fn phlox.schema/PhloxPropValue phlox.schema/PhloxDispatch (-> Unit) (:features :io :js-ffi :state)
+                      let
+                          next-state $ init-controls 60 $ :origin state
+                        d! :scene-stone $ {}
+                          :origin $ :origin next-state
+                          :angles $ :angles next-state
+                          :size $ :size next-state
+                          :fingers $ :fingers next-state
                 let
                     points $ -> fingers $ map-indexed
                       fn (idx r)
@@ -162,7 +186,7 @@
                             pow (&/ idx 30) 0.9
                             , points size
           :examples $ []
-          :schema $ quote $ Fn (Map Tag V) (-> phlox.schema/PhloxElement) (:generics V) (:features :js-ffi :state)
+          :schema $ quote $ Fn (Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue) (-> phlox.schema/PhloxElement) (:features :io :js-ffi :state)
         'comp-tabs $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn comp-tabs ()
             container ({})
@@ -171,15 +195,17 @@
                 :align-right? false
                 :on $ {} $ :pointertap
                   fn (e d!)
-                    d! $ app.schema/Op :scene $ app.schema/TabState :tab :flower
+                    hint-fn $ Fn phlox.schema/PhloxPropValue phlox.schema/PhloxDispatch (-> Unit) (:features :io :js-ffi :state)
+                    d! :scene-tab :flower
               comp-button $ {} (:text |Stone)
                 :position $ [] -120 -300
                 :align-right? false
                 :on $ {} $ :pointertap
                   fn (e d!)
-                    d! $ app.schema/Op :scene $ app.schema/TabState :tab :stone
+                    hint-fn $ Fn phlox.schema/PhloxPropValue phlox.schema/PhloxDispatch (-> Unit) (:features :io :js-ffi :state)
+                    d! :scene-tab :stone
           :examples $ []
-          :schema $ quote $ Fn (-> phlox.schema/PhloxElement) (:features :state)
+          :schema $ quote $ Fn (-> phlox.schema/PhloxElement) (:features :io :js-ffi :state)
         'encode-draw-command $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn encode-draw-command (command)
             decode-map-as
@@ -322,12 +348,14 @@
             |shortid :as shortid
             phlox.complex :as complex
             js-ffi.browser :as browser
+            phlox.schema :as phlox-schema
+            phlox.util :as phlox-util
     'app.main $ %{} 'FileEntry
       :defs $ {}
         '*store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defref *store schema/store
           :examples $ []
-          :schema $ quote $ Ref (Map Tag Dynamic)
+          :schema $ quote $ Ref (Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue)
         'dispatch! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn dispatch! (op)
             when
@@ -342,7 +370,13 @@
           :examples $ []
           :schema $ quote $ Fn schema/Op (-> Unit) (:features :io :state)
         'load-font! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn load-font! (on-ready) (onFontReady on-ready) &unit
+          :code $ quote $ defn load-font! (on-ready)
+            let
+                f $ js-cast onFontReady $ Fn
+                  Fn (-> Unit) (:features :io :js-ffi :state)
+                  -> Unit
+              f on-ready
+            , &unit
           :examples $ []
           :schema $ quote $ Fn
             Fn (-> Unit) (:features :io :js-ffi :state)
@@ -373,14 +407,12 @@
           :code $ quote $ defn render-app! ()
             render! (comp-container @*store)
               fn (op)
-                if (enum? op)
-                  match (schema/decode-op op)
-                    (:some action) (dispatch! action)
-                    (:none) (println "|unknown op" op)
-                  raise |expected-quilling-event
+                match (schema/decode-op op)
+                  (:some action) (dispatch! action)
+                  (:none) (println "|unknown op" op)
               {}
           :examples $ []
-          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state) (:open :decode)
+          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.main
           :require (|pixi.js :as PIXI)
@@ -392,6 +424,7 @@
             app.updater :refer $ updater
             |./font-ready.mjs :refer $ onFontReady
             js-ffi.shared :as shared
+            phlox.schema :as phlox-schema
     'app.schema $ %{} 'FileEntry
       :defs $ {}
         'DrawCommand $ %{} 'CodeEntry (:doc |)
@@ -424,9 +457,9 @@
           :schema $ quote UnionDef
         'Op $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum Op (:add-x) (:tab Tag) (:toggle-keyboard) (:counted)
-            :states (List Tag) Dynamic
+            :states (List phlox.schema/PhloxChildKey) phlox.schema/PhloxPropValue
             :scene app.schema/SceneState
-            :hydrate-storage $ Map Tag Dynamic
+            :hydrate-storage $ Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue
           :examples $ []
           :schema $ quote EnumDef
         'SceneState $ %{} 'CodeEntry (:doc |)
@@ -448,30 +481,83 @@
         'decode-op $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn decode-op (op)
             match op
-              (:add-x _)
-                Some $ Op :add-x
-              (:tab tab)
-                Some $ Op :tab $ decode-map-as tab Tag
-              (:toggle-keyboard _)
-                Some $ Op :toggle-keyboard
-              (:counted _)
-                Some $ Op :counted
-              (:states cursor data)
-                Some $ Op :states
-                  decode-map-as cursor $ List Tag
-                  , data
-              (:scene scene)
-                Some $ Op :scene $ decode-map-as scene app.schema/SceneState
-              (:hydrate-storage data)
-                if (map? data)
-                  Some $ Op :hydrate-storage $ decode-map-as data (Map Tag Dynamic)
-                  raise "|Stored application state must be a map"
-              _ None
+              (:states cursor data-opt)
+                match data-opt
+                  (:some data)
+                    Some $ Op :states cursor data
+                  (:none) None
+              (:op op-tag data-opt)
+                match op-tag
+                  :add-x $ Some $ Op :add-x
+                  :tab $ match data-opt
+                    (:some data)
+                      match data
+                        (Tag tab)
+                          Some $ Op :tab tab
+                        _ None
+                    (:none) None
+                  :toggle-keyboard $ Some $ Op :toggle-keyboard
+                  :counted $ Some $ Op :counted
+                  :scene-tab $ match data-opt
+                    (:some data)
+                      match data
+                        (Tag tab)
+                          Some $ Op :scene $ app.schema/TabState :tab tab
+                        _ None
+                    (:none) None
+                  :scene-flower $ match data-opt
+                    (:some data)
+                      match data
+                        (Map m)
+                          Some $ Op :scene $ decode-map-as m app.schema/FlowerState
+                        _ None
+                    (:none) None
+                  :scene-stone $ match data-opt
+                    (:some data)
+                      match data
+                        (Map m)
+                          Some $ Op :scene $ decode-map-as m app.schema/StoneState
+                        _ None
+                    (:none) None
+                  :hydrate-storage $ match data-opt
+                    (:some data)
+                      match data
+                        (Map m)
+                          Some $ Op :hydrate-storage m
+                        _ $ raise "|Stored application state must be a map"
+                    (:none) (raise "|Stored application state must be a map")
+                  _ None
           :examples $ []
-          :schema $ quote $ Fn Input
+          :schema $ quote $ Fn phlox.schema/PhloxOp
             -> $ Option Op
-            :generics Input
-            :open :decode
+          :tests $ [] $ %{} 'TestEntry (:name |decodes-phlox-ops)
+            :code $ quote $ do
+              assert=
+                Some $ Op :states ([] :flower)
+                  {} $ :tab :flower
+                decode-op $ phlox.schema/PhloxOp :states ([] :flower)
+                  Some $ {} $ :tab :flower
+              assert=
+                Some $ Op :scene $ app.schema/TabState :tab :flower
+                decode-op $ phlox.schema/PhloxOp :op :scene-tab $ Some :flower
+              assert=
+                Some $ Op :scene $ app.schema/FlowerState :origin ([] 1 2) :points
+                  [] $ [] 3 4
+                  , :show-control? true
+                decode-op $ phlox.schema/PhloxOp :op :scene-flower $ Some
+                  {}
+                    :origin $ [] 1 2
+                    :points $ [] $ [] 3 4
+                    :show-control? true
+              assert=
+                Some $ Op :scene $ app.schema/StoneState :origin ([] 0 0) :angles ([] 1) :size 1 :fingers ([] 2)
+                decode-op $ phlox.schema/PhloxOp :op :scene-stone $ Some
+                  {}
+                    :origin $ [] 0 0
+                    :angles $ [] 1
+                    :size 1
+                    :fingers $ [] 2
+              assert= None $ decode-op $ phlox.schema/PhloxOp :op :unknown-op None
         'store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def store
             {} (:tab :drafts) (:x 0) (:keyboard-on? false) (:counted 0)
@@ -481,43 +567,51 @@
           :schema $ quote $ Map Tag InitialStoreField
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.schema
+          :require $ phlox.schema :as phlox-schema
     'app.updater $ %{} 'FileEntry
       :defs $ {} $ 'updater
         %{} 'CodeEntry (:doc |)
           :code $ quote $ defn updater (store op op-id op-time)
             match op
               (:add-x)
-                match (get store :x)
+                match (phlox-util/prop-number store :x)
                   (:none) store
-                  (:some raw)
-                    let
-                        x $ decode-map-as raw Number
-                      assoc store :x $ if (> x 10) 0 $ + x 1
+                  (:some x)
+                    assoc store :x $ if (> x 10) 0 $ + x 1
               (:tab tab) (assoc store :tab tab)
               (:toggle-keyboard)
-                match (get store :keyboard-on?)
+                match (phlox-util/prop-bool store :keyboard-on?)
                   (:none) store
-                  (:some raw)
-                    assoc store :keyboard-on? $ not $ decode-map-as raw Bool
+                  (:some flag)
+                    assoc store :keyboard-on? $ not flag
               (:counted)
-                match (get store :counted)
+                match (phlox-util/prop-number store :counted)
                   (:none) store
-                  (:some raw)
-                    assoc store :counted $ inc $ decode-map-as raw Number
+                  (:some n)
+                    assoc store :counted $ inc n
               (:states cursor data) (update-states store cursor data)
               (:scene scene)
                 match scene
                   (app.schema/TabState state)
-                    update-states store ([]) (&struct:to-map state)
+                    update-states store ([])
+                      {} $ :tab $ :tab state
                   (app.schema/FlowerState state)
-                    update-states store ([] :flower) (&struct:to-map state)
+                    update-states store ([] :flower)
+                      {}
+                        :origin $ :origin state
+                        :points $ :points state
+                        :show-control? $ :show-control? state
                   (app.schema/StoneState state)
-                    update-states store ([] :stone) (&struct:to-map state)
+                    update-states store ([] :stone)
+                      {}
+                        :origin $ :origin state
+                        :angles $ :angles state
+                        :size $ :size state
+                        :fingers $ :fingers state
               (:hydrate-storage data) data
           :examples $ []
-          :schema $ quote $ Fn (Map Tag StoreValue) app.schema/Op String Number
-            -> $ Map Tag Dynamic
-            :generics StoreValue
+          :schema $ quote $ Fn (Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue) app.schema/Op String Number
+            -> $ Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue
           :tests $ [] $ %{} 'TestEntry (:name |routes-state-cursor)
             :code $ quote $ assert=
               {} $ :states $ {}
@@ -530,4 +624,7 @@
                 , |op-1 1
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.updater
-          :require $ phlox.cursor :refer $ update-states
+          :require
+            phlox.cursor :refer $ update-states
+            phlox.schema :as phlox-schema
+            phlox.util :as phlox-util
