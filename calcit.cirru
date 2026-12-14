@@ -96,7 +96,7 @@
                   , & $ -> (:points state)
                     map-indexed $ fn (idx point)
                       comp-drag-point
-                        >> states $ turn-tag $ str |p idx
+                        >> states $ to-tag $ str |p idx
                         {} (:position point) (:unit 1)
                           :color $ hslx 40 50 80
                           :fill $ hslx 0 0 70
@@ -355,7 +355,7 @@
         '*store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defref *store schema/store
           :examples $ []
-          :schema $ quote $ Ref (Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue)
+          :schema $ quote $ Ref (Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue) (:open :cache)
         'dispatch! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn dispatch! (op)
             when
@@ -366,9 +366,10 @@
               println |dispatch! op
             reset! *store $ updater @*store op (make-id!)
               :timestamp $ shared/date-now-snapshot
+            render-app!
             , &unit
           :examples $ []
-          :schema $ quote $ Fn schema/Op (-> Unit) (:features :io :state)
+          :schema $ quote $ Fn schema/Op (-> Unit) (:features :io :js-ffi :state)
         'load-font! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn load-font! (on-ready)
             let
@@ -383,9 +384,7 @@
             -> Unit
             :features :js-ffi
         'main! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn main! () (; js/console.log PIXI) (calcit.js/load-console-formatter!) (load-font! render-app!)
-            add-watch! *store :change $ fn (store prev) (render-app!)
-            println "|App Started"
+          :code $ quote $ defn main! () (; js/console.log PIXI) (calcit.js/load-console-formatter!) (load-font! render-app!) (println "|App Started")
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
         'make-id! $ %{} 'CodeEntry (:doc |)
@@ -398,9 +397,7 @@
           :examples $ []
           :schema $ quote $ Fn (-> String) (:features :js-ffi)
         'reload! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn reload! () (println "|Code updated.") (clear-phlox-caches!) (remove-watch! *store :change)
-            add-watch! *store :change $ fn (store prev) (render-app!)
-            render-app!
+          :code $ quote $ defn reload! () (println "|Code updated.") (clear-phlox-caches!) (render-app!)
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
         'render-app! $ %{} 'CodeEntry (:doc |)
